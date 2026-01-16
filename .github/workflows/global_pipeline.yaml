@@ -1,0 +1,56 @@
+name: poc Terraform
+
+on:
+  workflow_dispatch: 
+  push:
+    branches:
+      - feature/*
+      - features/*
+      - main
+    paths:
+      - 'global/iam/**'
+
+env:
+  AWS_ROLE_ARN: arn:aws:iam::534551:role/assumable_role 
+  ORG_ROOT: "poc"
+  TERRAFOROM_VERSION: 1.12.2
+
+permissions:
+  id-token: write  
+  contents: read
+
+jobs:
+  Dev-workloads:
+    runs-on: ["self-hosted-linux"]
+    env:
+      TF_DIRECTORY: "apps"
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v3
+
+      - name: Install AWS CLI v2
+        uses: ./.github/aws_cli
+
+      - name: payment-api pipeline
+        uses: ./.github/tf-workflow
+        if: (github.event_name != 'pull_request')
+        with:
+          aws_role_arn: ${{ env.AWS_ROLE_ARN }}
+          tf_service: "apps/"
+          service_name: "payment-api"
+          aws_account: ${{ env.AWS_ENVIRONMENT }}
+          org_root: ${{ env.ORG_ROOT }}
+          terraform_version: ${{ env.TERRAFOROM_VERSION }}
+          github_token: ${{ secrets.PAT }}
+
+      - name: user api pipeline
+        uses: ./.github/tf-workflow
+        if: (github.event_name != 'pull_request')
+        with:
+          aws_role_arn: ${{ env.AWS_ROLE_ARN }}
+          tf_service: "apps/"
+          service_name: "user-api"
+          aws_account: ${{ env.AWS_ENVIRONMENT }}
+          org_root: ${{ env.ORG_ROOT }}
+          terraform_version: ${{ env.TERRAFOROM_VERSION }}
+          github_token: ${{ secrets.PAT }}

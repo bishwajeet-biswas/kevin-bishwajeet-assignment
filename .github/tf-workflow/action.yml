@@ -1,0 +1,52 @@
+name: Terraform Deploy 
+
+inputs:
+  overlay_directory:  
+    description: 'where to execute terraform'
+    required: true
+    default: 'overlay'
+  aws_role_arn: 
+    description: 'aws role to assume generally the github one'
+    required: false
+    default: 'arn:aws:iam::31400:role/assumable_role'
+  github_token: 
+    description: 'github secret'
+    required: false
+  aws_region:
+    description: 'default aws region'
+    required: false
+    default: 'us-east-2'
+  workload_directory: 
+    description: 'Directory name where you have your application values'
+    required: true 
+    default: ''
+  org_root: 
+    descripton: "project environment"
+    required: false
+    default: "trubit"
+  tf_version: 
+    required: false
+    default: 1.6.4
+  tf_service: 
+    required: true
+  aws_account:
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: 'Terraform and Plan ${{ inputs.overlay_directory }} ${{ inputs.service_name }}'
+      uses: ./.github/terraplan
+      id: plan
+      with:
+        aws_role_arn: ${{ inputs.aws_role_arn }}
+        tf_directory: '${{ inputs.overlay_directory }}/${{ inputs.tf_service }}/${{ inputs.aws_account }}'
+        org_root: ${{ inputs.org_root }}
+        terraform_version: ${{ inputs.tf_version }}
+        github_token: ${{ inputs.github_token }}
+    - name: 'Terraform Apply ${{ inputs.overlay_directory }} ${{ inputs.service_name }}'
+      if: github.ref == 'refs/heads/main' && steps.plan.outcome == 'success'
+      uses: ./.github/terrapply
+      id: apply
+      with:
+        tf_directory: '${{ inputs.overlay_directory }}/${{ inputs.tf_service }}/${{ inputs.aws_account }}'
